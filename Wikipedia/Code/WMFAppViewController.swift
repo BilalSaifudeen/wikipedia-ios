@@ -1333,7 +1333,10 @@ final class WMFAppViewController: UITabBarController, AppTabBarDelegate {
             dismissPresentedViewControllers()
             selectedIndex = WMFAppTabType.places.rawValue
             currentTabNavigationController?.popToRootViewController(animated: animated)
-            if let articleURL = activity.wmf_linkURL() {
+            if let deepLink = activity.placesDeepLink {
+                tabBarCoordinator.places.viewController.updateViewModeToMap()
+                tabBarCoordinator.places.viewController.showRequestedLocation(deepLink.coordinate)
+            } else if let articleURL = activity.wmf_linkURL() {
                 tabBarCoordinator.places.viewController.updateViewModeToMap()
                 tabBarCoordinator.places.viewController.showArticleURL(articleURL)
             }

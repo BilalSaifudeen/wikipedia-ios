@@ -5,6 +5,7 @@
 @import MobileCoreServices;
 
 NSString *const WMFNavigateToActivityNotification = @"WMFNavigateToActivityNotification";
+NSString *const WMFPlacesDeepLinkURLKey = @"WMFPlacesDeepLinkURL";
 
 // Use to suppress "User-facing text should use localized string macro" Analyzer warning
 // where appropriate.
@@ -71,6 +72,11 @@ __attribute__((annotate("returns_localized_nsstring"))) static inline NSString *
     }
     NSUserActivity *activity = [self wmf_pageActivityWithName:@"Places"];
     activity.webpageURL = articleURL;
+    // Keep the original link so Swift can read optional coordinates from it
+    // (wikipedia://places?lat=<latitude>&lon=<longitude>, see PlacesDeepLink).
+    NSMutableDictionary *userInfo = [activity.userInfo mutableCopy];
+    userInfo[WMFPlacesDeepLinkURLKey] = activityURL;
+    activity.userInfo = userInfo;
     return activity;
 }
 

@@ -50,6 +50,9 @@ class PlacesViewController: ArticleLocationCollectionViewController, UISearchBar
     fileprivate var articleKeyToSelect: String?
     fileprivate var currentSearchRegion: MKCoordinateRegion?
     fileprivate var performDefaultSearchOnNextMapRegionUpdate = false
+    /// Set when another app asked for a location (wikipedia://places?lat=…&lon=…): that location is shown
+    /// instead of the user's, so there is no reason to ask for location access on the next appearance.
+    fileprivate var skipLocationPromptOnNextAppearance = false
     fileprivate var isMovingToRegion = false
 
     fileprivate var previouslySelectedArticlePlaceIdentifier: Int?
@@ -237,8 +240,11 @@ class PlacesViewController: ArticleLocationCollectionViewController, UISearchBar
             defaults.wmf_setPlacesHasAppeared(true)
         }
 
+        let skipLocationPrompt = skipLocationPromptOnNextAppearance
+        skipLocationPromptOnNextAppearance = false
+
         guard locationManager.isAuthorized else {
-            if !defaults.wmf_placesDidPromptForLocationAuthorization() {
+            if !skipLocationPrompt && !defaults.wmf_placesDidPromptForLocationAuthorization() {
                 defaults.wmf_setPlacesDidPromptForLocationAuthorization(true)
                 promptForLocationAccess()
             } else {
@@ -2047,6 +2053,19 @@ class PlacesViewController: ArticleLocationCollectionViewController, UISearchBar
         let displayTitle = article.displayTitle ?? title
         let searchResult = MWKSearchResult(articleID: 0, revID: 0, title: title, displayTitle: displayTitle, displayTitleHTML: displayTitleHTML, wikidataDescription: article.wikidataDescription, extract: article.snippet, thumbnailURL: article.thumbnailURL, index: nil, titleNamespace: nil, location: article.location)
         currentSearch = PlaceSearch(filter: .top, type: .location, origin: .user, sortStyle: .links, string: nil, region: region, localizedDescription: title, searchResult: searchResult, siteURL: articleURL.wmf_site)
+    }
+
+    /// Centres the map on a location requested by another app and shows the top articles around it,
+    /// instead of following the user's current location.
+    @objc public func showRequestedLocation(_ coordinate: CLLocationCoordinate2D) {
+        guard view != nil else { // force view instantiation
+            return
+        }
+        skipLocationPromptOnNextAppearance = true
+        panMapToNextLocationUpdate = false
+        let region = [coordinate].wmf_boundingRegion(with: 10000)
+        mapRegion = region
+        performDefaultSearch(withRegion: region)
     }
 
     fileprivate func searchForFirstSearchSuggestion() {
