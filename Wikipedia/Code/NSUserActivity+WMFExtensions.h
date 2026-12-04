@@ -16,6 +16,8 @@ typedef NS_ENUM(NSUInteger, WMFUserActivityType) {
 };
 
 extern NSString *const WMFNavigateToActivityNotification;
+/// userInfo key holding the original wikipedia://places link of a Places activity.
+extern NSString *const WMFPlacesDeepLinkURLKey;
 
 @interface NSUserActivity (WMFExtensions)
 
